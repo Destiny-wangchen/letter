@@ -46,14 +46,14 @@
           showOutline: false, showCharacter: true,
           strokeColor: cfg.ink || '#22252b',
           strokeWidth: 2.2,
-          strokeAnimationSpeed: Math.max(0.5, (cfg.speed || 5) * 1.6),
-          delayBetweenStrokes: Math.max(8, 120 / (cfg.speed || 5)),
-          strokeFadeDuration: 90
+          strokeAnimationSpeed: Math.max(1, (cfg.speed || 5) * 2),
+          delayBetweenStrokes: Math.max(6, 60 / (cfg.speed || 5)),
+          strokeFadeDuration: 60
         });
         writer.animateCharacter({ onComplete: finish });
         // 兜底：万一 onComplete 不触发，按笔画数估算一个上限时间
         var strokes = (STROKES[ch].strokes || []).length;
-        var est = strokes * (500 / Math.max(1, (cfg.speed || 5) * 1.6)) + 2000;
+        var est = strokes * (300 / Math.max(1, (cfg.speed || 5) * 2)) + 1800;
         setTimeout(finish, est);
       } catch (e) {
         box.textContent = ch;
@@ -109,30 +109,30 @@
     line.className = 'line';
     container.appendChild(line);
     var chars = Array.from(text);
-    // 按可用宽度和字数自适应字号，保证整行不溢出
-    var avail = (container.clientWidth || $('paper').clientWidth || 316) - 4;
-    var n = Math.max(chars.length, 1);
-    var cell = Math.max(17, Math.min(30, Math.floor(avail / n)));
-    // 字号到下限仍放不下时，用轻微负字距收紧，避免裁切
-    var need = n * cell;
-    var spacing = need > avail ? -Math.min(2, (need - avail) / n) : 0;
-    line.style.setProperty('--cell', cell + 'px');
-    line.style.letterSpacing = spacing.toFixed(1) + 'px';
     var chain = Promise.resolve();
     chars.forEach(function (ch) {
       chain = chain.then(function () {
-        // 先创建字节点并插入 DOM，再开始动画
+        // 标点黏在前一个字上，避免折行后孤立于行首
+        var isPunct = !isHan(ch) && /[，。：；！？、）」』”’]/.test(ch);
         var node = document.createElement('span');
         if (isHan(ch)) {
           node.className = 'hz';
-          line.appendChild(node);
-          return writeHanInto(node, ch, myRun);
         } else {
           node.className = 'dot';
           node.textContent = ch;
-          line.appendChild(node);
-          return writeDotInto(node, myRun);
         }
+        if (isPunct && line.lastChild && line.lastChild.nodeType === 1) {
+          var wrap = document.createElement('span');
+          wrap.style.cssText = 'display:inline-block;white-space:nowrap';
+          var prev = line.lastChild;
+          line.removeChild(prev);
+          wrap.appendChild(prev);
+          wrap.appendChild(node);
+          line.appendChild(wrap);
+        } else {
+          line.appendChild(node);
+        }
+        return isHan(ch) ? writeHanInto(node, ch, myRun) : writeDotInto(node, myRun);
       }).then(function () {
         var paper = $('paper');
         paper.scrollTop = paper.scrollHeight;
@@ -209,8 +209,9 @@
     footer.classList.add('show');
     skipBtn.hidden = true;
     endControls.hidden = false;
+    // 写完停在信末（落款处），不要弹回顶部
     var paper2 = $('paper');
-    paper2.scrollTop = 0;
+    paper2.scrollTop = paper2.scrollHeight;
   }
 
   // 事件

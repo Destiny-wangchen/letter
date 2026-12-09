@@ -128,16 +128,16 @@ body {
 }
 .footer.show { opacity: 1; }
 
-.line { display: block; line-height: 1.35; white-space: nowrap; font-size: var(--cell, 28px); }
-.line.blank { height: 18px; }
-.salutation { line-height: 1.35; }
+.line { display: block; font-size: 27px; line-height: 1.55; white-space: normal; word-break: break-word; }
+.line.blank { height: 20px; }
+.salutation { line-height: 1.55; }
 
 /* 单个汉字容器：hanzi-writer 会往里塞 svg */
 .hz { display: inline-block; width: 1em; height: 1em; vertical-align: -0.12em; }
 .hz svg { width: 100% !important; height: 100% !important; }
 .hz.static-char { font-family: "STKaiti","KaiTi","Kaiti SC",serif; font-size: 1em; line-height: 1; text-align: center; }
 /* 英文手写 */
-.en { display: block; white-space: normal; font-family: "Snell Roundhand","Segoe Script","Bradley Hand","Brush Script MT",cursive; font-size: var(--en-size, 19px); line-height: 1.5; color: var(--ink,#22252b); word-break: break-word; }
+.en { display: block; white-space: normal; font-family: "Snell Roundhand","Segoe Script","Bradley Hand","Brush Script MT",cursive; font-size: 20px; line-height: 1.6; color: var(--ink,#22252b); word-break: break-word; }
 .en-char { display: inline-block; opacity: 0; transform: translateY(2px); transition: opacity .18s ease, transform .18s ease; }
 .en-char.show { opacity: 1; transform: translateY(0); }
 /* 标点兜底 */
