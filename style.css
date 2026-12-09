@@ -1,0 +1,165 @@
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #efe9dd;
+  background-image:
+    radial-gradient(circle at 20% 15%, rgba(255,255,255,.55), transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(190,175,150,.25), transparent 40%);
+  color: #22252b;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.stage { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+.hint {
+  position: absolute; top: 8%; left: 0; right: 0; text-align: center;
+  font-size: 14px; letter-spacing: .18em; color: #8a7f6c;
+  opacity: 0; transition: opacity 1s ease;
+}
+.hint.show { opacity: 1; }
+
+/* 场景容器：信封与信纸叠放 */
+.scene {
+  position: relative;
+  width: min(88vw, 420px);
+  height: min(58vh, 440px);
+  display: flex; align-items: center; justify-content: center;
+  perspective: 1200px;
+}
+
+/* ============ 信封 ============ */
+.envelope {
+  position: absolute;
+  width: min(82vw, 380px);
+  height: min(38vh, 240px);
+  transition: transform .9s cubic-bezier(.4,0,.2,1), opacity .6s ease;
+  z-index: 3;
+}
+.env-back {
+  position: absolute; inset: 0;
+  background: linear-gradient(160deg,#e7dcc4,#ddd0b4);
+  border-radius: 6px;
+  box-shadow: 0 18px 40px rgba(60,45,25,.22), inset 0 0 0 1px rgba(255,255,255,.35);
+}
+.env-to {
+  position: absolute; top: 42%; left: 0; right: 0; text-align: center;
+  font-family: "STKaiti","KaiTi","Kaiti SC",serif;
+  font-size: 30px; color: #6b5b42; letter-spacing: .3em; opacity: .85;
+}
+.env-pocket {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 62%;
+  background: linear-gradient(160deg,#e3d7bd,#d8c9a9);
+  clip-path: polygon(0 22%, 50% 68%, 100% 22%, 100% 100%, 0 100%);
+  box-shadow: inset 0 6px 10px rgba(120,100,70,.12);
+}
+.flap {
+  position: absolute; left: 0; right: 0; top: 0; height: 66%;
+  background: linear-gradient(160deg,#efe4cc,#e2d3b4);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top center;
+  transform: rotateX(0deg);
+  transition: transform .8s cubic-bezier(.45,0,.2,1);
+  box-shadow: 0 6px 12px rgba(90,70,40,.15);
+}
+.envelope.opened .flap { transform: rotateX(-180deg); }
+.envelope.away { transform: translateY(60px) scale(.96); opacity: 0; pointer-events: none; }
+.seal {
+  position: absolute; left: 50%; top: 62%; transform: translate(-50%,-50%);
+  width: 42px; height: 42px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%,#c0584a,#9e3d32);
+  color: #f7e9cf; font-size: 18px; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 8px rgba(120,40,30,.35), inset 0 0 0 2px rgba(255,255,255,.25);
+  transition: opacity .4s ease, transform .5s ease;
+}
+.envelope.opened .seal { opacity: 0; transform: translate(-50%,-50%) scale(.3) rotate(40deg); }
+
+/* ============ 信纸 ============ */
+.letter {
+  position: absolute;
+  width: min(84vw, 372px);
+  max-height: min(72vh, 560px);
+  z-index: 2;
+  transform: translateY(58px) scaleY(.02);
+  transform-origin: top center;
+  opacity: 0;
+  transition: transform 1.05s cubic-bezier(.25,.9,.3,1), opacity .5s ease;
+}
+.letter.out { transform: translateY(-6px) scaleY(1); opacity: 1; z-index: 4; }
+.paper {
+  position: relative;
+  background: #fbf7ec;
+  background-image:
+    repeating-linear-gradient(transparent, transparent 31px, rgba(120,110,90,.10) 32px),
+    radial-gradient(circle at 12% 8%, rgba(255,255,255,.9), transparent 50%);
+  border-radius: 3px;
+  padding: 34px 28px 26px;
+  max-height: min(72vh, 560px);
+  overflow-y: auto;
+  box-shadow: 0 22px 50px rgba(50,38,20,.28), inset 0 0 40px rgba(210,195,165,.25);
+  -webkit-overflow-scrolling: touch;
+}
+.paper::-webkit-scrollbar { width: 0; }
+.crease { position: absolute; left: 0; right: 0; height: 2px; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+.letter.out .crease { opacity: .5; }
+.crease-a { top: 33.3%; background: linear-gradient(90deg,transparent,rgba(120,105,80,.18),transparent); }
+.crease-b { top: 66.6%; background: linear-gradient(90deg,transparent,rgba(120,105,80,.18),transparent); }
+
+.salutation {
+  font-family: "STKaiti","KaiTi","Kaiti SC",serif;
+  font-size: 19px; line-height: 32px; color: var(--ink,#22252b);
+  min-height: 0;
+}
+.lines { font-size: 0; line-height: 1.35; }
+.sign {
+  font-family: "STKaiti","KaiTi","Kaiti SC",serif;
+  font-size: 18px; line-height: 1.5; text-align: right; color: var(--ink,#22252b);
+  min-height: 0;
+}
+.footer {
+  margin-top: 12px; text-align: center;
+  font-size: 11px; letter-spacing: .15em; color: #b3a68f;
+  opacity: 0; transition: opacity 1s ease;
+}
+.footer.show { opacity: 1; }
+
+.line { display: block; line-height: 1.35; white-space: nowrap; font-size: var(--cell, 28px); }
+.line.blank { height: 18px; }
+.salutation { line-height: 1.35; }
+
+/* 单个汉字容器：hanzi-writer 会往里塞 svg */
+.hz { display: inline-block; width: 1em; height: 1em; vertical-align: -0.12em; }
+.hz svg { width: 100% !important; height: 100% !important; }
+.hz.static-char { font-family: "STKaiti","KaiTi","Kaiti SC",serif; font-size: 1em; line-height: 1; text-align: center; }
+/* 英文手写 */
+.en { display: block; white-space: normal; font-family: "Snell Roundhand","Segoe Script","Bradley Hand","Brush Script MT",cursive; font-size: var(--en-size, 19px); line-height: 1.5; color: var(--ink,#22252b); word-break: break-word; }
+.en-char { display: inline-block; opacity: 0; transform: translateY(2px); transition: opacity .18s ease, transform .18s ease; }
+.en-char.show { opacity: 1; transform: translateY(0); }
+/* 标点兜底 */
+.dot { display: inline-block; opacity: 0; color: var(--ink,#22252b); transition: opacity .2s ease; }
+.dot.show { opacity: 1; }
+
+/* ============ 控件 ============ */
+.controls { position: absolute; bottom: 7%; left: 0; right: 0; display: flex; justify-content: center; gap: 12px; }
+.btn {
+  appearance: none; border: none; cursor: pointer;
+  padding: 11px 24px; border-radius: 999px;
+  background: #3a4149; color: #fff; font-size: 14px; letter-spacing: .05em;
+  box-shadow: 0 6px 16px rgba(30,35,40,.22);
+  transition: transform .15s ease, opacity .4s ease;
+}
+.btn:active { transform: scale(.95); }
+.btn-ghost { background: rgba(255,255,255,.7); color: #6b6254; box-shadow: none; border: 1px solid rgba(120,105,80,.2); }
+.controls[hidden] { display: none; }
+
+@media (max-height: 620px) {
+  .hint { top: 5%; }
+  .scene { height: 66vh; }
+  .envelope { height: 34vh; }
+  .paper { padding: 24px 22px 20px; }
+}

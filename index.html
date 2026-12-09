@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>一封信</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage">
+  <div class="hint" id="hint">有一封信，正在写给你…</div>
+
+  <div class="scene" id="scene">
+    <!-- 信封 -->
+    <div class="envelope" id="envelope">
+      <div class="env-back"></div>
+      <div class="env-to" id="envTo">给 你</div>
+      <div class="env-pocket"></div>
+      <div class="flap" id="flap"></div>
+      <div class="seal">✦</div>
+    </div>
+
+    <!-- 信纸 -->
+    <div class="letter" id="letter">
+      <div class="paper" id="paper">
+        <div class="crease crease-a"></div>
+        <div class="crease crease-b"></div>
+        <div class="salutation" id="salutation"></div>
+        <div class="lines" id="lines"></div>
+        <div class="sign" id="sign"></div>
+        <div class="footer" id="footer">写给你 · 请慢慢读</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls" id="controls">
+    <button class="btn btn-ghost" id="skipBtn">直接看信</button>
+  </div>
+  <div class="controls end" id="endControls" hidden>
+    <button class="btn" id="replayBtn">再看一遍 ✍</button>
+  </div>
+</div>
+
+<script src="js/hanzi-writer.min.js"></script>
+<script src="strokes-data.js"></script>
+<script src="letter-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
