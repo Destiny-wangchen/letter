@@ -137,7 +137,7 @@ body {
 .hz svg { width: 100% !important; height: 100% !important; }
 .hz.static-char { font-family: "STKaiti","KaiTi","Kaiti SC",serif; font-size: 1em; line-height: 1; text-align: center; }
 /* 英文手写 */
-.en { display: block; white-space: normal; font-family: "Snell Roundhand","Segoe Script","Bradley Hand","Brush Script MT",cursive; font-size: 20px; line-height: 1.6; color: var(--ink,#22252b); word-break: break-word; }
+.en { display: block; white-space: normal; font-family: "Snell Roundhand","Segoe Script","Bradley Hand","Brush Script MT",cursive; font-size: 20px; line-height: 1.6; color: var(--ink,#22252b); word-break: normal; overflow-wrap: break-word; }
 .en-char { display: inline-block; opacity: 0; transform: translateY(2px); transition: opacity .18s ease, transform .18s ease; }
 .en-char.show { opacity: 1; transform: translateY(0); }
 /* 标点兜底 */
@@ -163,3 +163,141 @@ body {
   .envelope { height: 34vh; }
   .paper { padding: 24px 22px 20px; }
 }
+
+/* ============ 封面（点击拆信 + 音频手势解锁） ============ */
+.cover {
+  position: fixed; inset: 0; z-index: 100;
+  background: radial-gradient(120% 90% at 50% 20%, #f7efe0 0%, #efe4cd 45%, #e5d6b8 100%);
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity .7s ease, visibility .7s;
+}
+.cover.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+.cover-glow {
+  position: absolute; left: 50%; top: 38%; width: 68vmin; height: 68vmin;
+  transform: translate(-50%,-50%);
+  background: radial-gradient(circle, rgba(255,246,220,.95), rgba(255,246,220,0) 62%);
+  animation: breathe 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes breathe { 0%,100% { opacity: .55; transform: translate(-50%,-50%) scale(1);} 50% { opacity: 1; transform: translate(-50%,-50%) scale(1.12);} }
+
+.cover-card { text-align: center; animation: riseIn .8s cubic-bezier(.2,.9,.3,1) both; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(26px);} to { opacity: 1; transform: none;} }
+
+.cover-env {
+  position: relative; width: 208px; height: 132px; margin: 0 auto 26px;
+  filter: drop-shadow(0 16px 22px rgba(90,66,32,.28));
+  animation: floaty 3.6s ease-in-out infinite;
+}
+@keyframes floaty { 0%,100% { transform: translateY(0) rotate(-1deg);} 50% { transform: translateY(-9px) rotate(1deg);} }
+.cover-env-body {
+  position: absolute; inset: 0; border-radius: 8px;
+  background: linear-gradient(160deg,#f4e8cf,#e7d7b6);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding-top: 20px;
+  font-family: "STKaiti","KaiTi",serif; font-size: 24px; letter-spacing: .18em; color: #6b5b42;
+}
+.cover-env-flap {
+  position: absolute; left: 0; right: 0; top: 0; height: 58%;
+  background: linear-gradient(160deg,#f8edd6,#eaddbe);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  border-radius: 8px 8px 0 0;
+}
+.cover-seal {
+  position: absolute; left: 50%; top: 74%; transform: translate(-50%,-50%);
+  width: 42px; height: 42px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #c25a4b, #9c3b30);
+  color: #f7e9cf; font-size: 18px; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 10px rgba(120,40,30,.4), inset 0 0 0 2px rgba(255,255,255,.28);
+}
+.cover-title { font-size: 17px; letter-spacing: .34em; color: #7c6f57; margin-bottom: 12px; }
+.cover-tap {
+  display: inline-block; font-size: 14px; letter-spacing: .42em; color: #a08d6d;
+  animation: tapPulse 1.7s ease-in-out infinite;
+}
+@keyframes tapPulse { 0%,100% { opacity: .45; transform: scale(1);} 50% { opacity: 1; transform: scale(1.07);} }
+
+/* 生日数字解锁 */
+.lockpad { text-align: center; animation: riseIn .5s ease both; }
+.lock-hint { font-size: 21px; letter-spacing: .28em; color: #6b5b42; margin-bottom: 6px; font-family: "STKaiti","KaiTi",serif; }
+.lock-sub { font-size: 12px; letter-spacing: .12em; color: #a08d6d; margin-bottom: 22px; }
+.lock-digits { display: flex; gap: 14px; justify-content: center; margin-bottom: 26px; }
+.lock-digits i {
+  width: 44px; height: 54px; border-radius: 8px;
+  background: rgba(255,252,244,.85); border: 1px solid rgba(140,120,86,.28);
+  box-shadow: inset 0 2px 6px rgba(120,100,60,.1);
+  font-size: 26px; line-height: 54px; font-family: Georgia, serif; color: #5c4f3a;
+}
+.lock-digits i.filled { border-color: rgba(160,60,45,.45); }
+.lockpad.shake { animation: shake .4s ease; }
+@keyframes shake { 0%,100%{transform:none} 25%{transform:translateX(-9px)} 50%{transform:translateX(8px)} 75%{transform:translateX(-5px)} }
+.lock-keys { display: grid; grid-template-columns: repeat(3, 62px); gap: 12px; justify-content: center; }
+.lock-keys button {
+  width: 62px; height: 62px; border-radius: 50%; border: 1px solid rgba(140,120,86,.25);
+  background: rgba(255,252,244,.9); font-size: 21px; color: #5c4f3a; font-family: Georgia, serif;
+  cursor: pointer; box-shadow: 0 3px 8px rgba(110,88,50,.14);
+  transition: transform .1s ease, background .15s ease;
+}
+.lock-keys button:active { transform: scale(.9); background: #f3e6c9; }
+.lock-keys button.key-del { font-size: 15px; }
+
+/* ============ 音乐开关 ============ */
+.music-btn {
+  position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 16px; z-index: 110;
+  width: 42px; height: 42px; border-radius: 50%; border: none; cursor: pointer;
+  background: rgba(255,252,244,.92); color: #8a6f47;
+  box-shadow: 0 4px 12px rgba(90,66,32,.22);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .15s ease;
+}
+.music-btn:active { transform: scale(.9); }
+#musicIcon { display: block; font-size: 19px; }
+.music-btn.playing #musicIcon { animation: spin 3.2s linear infinite; }
+.music-btn.off { color: #b9ac93; }
+.music-btn.off #musicIcon { animation: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============ 花瓣飘落 ============ */
+#petals { position: fixed; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
+.petal {
+  position: absolute; top: -24px; display: block;
+  border-radius: 62% 38% 55% 45% / 55% 48% 52% 45%;
+  animation: petalFall linear infinite;
+  will-change: transform;
+}
+@keyframes petalFall {
+  0%   { transform: translate3d(0,-6vh,0) rotate(0deg); }
+  25%  { transform: translate3d(3vw,26vh,0) rotate(95deg); }
+  50%  { transform: translate3d(-2.5vw,58vh,0) rotate(200deg); }
+  75%  { transform: translate3d(2vw,86vh,0) rotate(310deg); }
+  100% { transform: translate3d(-1vw,112vh,0) rotate(420deg); }
+}
+
+/* ============ 撒花 ============ */
+.confetti-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.confetti-piece {
+  position: absolute; top: 42%; display: block; border-radius: 1px;
+  animation: confettiFly 2.7s cubic-bezier(.15,.6,.4,1) forwards;
+  will-change: transform, opacity;
+}
+@keyframes confettiFly {
+  0%   { transform: translate(0,0) rotate(0); opacity: 1; }
+  30%  { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 1; }
+  100% { transform: translate(calc(var(--dx) * 1.7), 62vh) rotate(var(--rot)); opacity: 0; }
+}
+
+/* ============ 落款印章 ============ */
+.stamp {
+  display: inline-block; margin: 8px 4px 0 12px; padding: 7px 11px;
+  border: 3px solid #c0392b; border-radius: 8px;
+  color: #c0392b; font-family: "STKaiti","KaiTi","Kaiti SC",serif;
+  font-size: 16px; font-weight: bold; letter-spacing: 3px;
+  background: rgba(255,248,240,.5);
+  box-shadow: inset 0 0 9px rgba(192,57,43,.22);
+  transform: scale(1.9) rotate(-16deg); opacity: 0;
+  transition: transform .45s cubic-bezier(.2,1.55,.4,1), opacity .28s ease;
+  vertical-align: middle;
+}
+.stamp.in { transform: scale(1) rotate(-7deg); opacity: .93; }
+.sign { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.sign .line { flex: 0 1 auto; }

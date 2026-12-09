@@ -14,11 +14,15 @@
   var skipBtn = $('skipBtn');
   var endControls = $('endControls');
   var footer = $('footer');
+  var musicBtn = $('musicBtn');
 
   var skipped = false;          // 用户点了「直接看信」
   var runId = 0;                // 重看时用于中断上一轮
+  var opened = false;           // 封面是否已拆
   document.documentElement.style.setProperty('--ink', cfg.ink || '#22252b');
   $('envTo').textContent = '给 ' + (cfg.to || '你');
+  $('coverTo').textContent = cfg.to || '你';
+  $('coverTitle').textContent = '有一封信，写给' + (cfg.to || '你');
 
   function wait(ms) {
     return new Promise(function (r) { setTimeout(r, ms); });
@@ -51,6 +55,19 @@
           strokeFadeDuration: 60
         });
         writer.animateCharacter({ onComplete: finish });
+        // 逐笔沙沙声：按动画节奏估算每笔起点
+        if (cfg.sound !== false && window.LetterAudio) {
+          var spd = Math.max(1, (cfg.speed || 5) * 2);
+          var per = (500 / spd) + Math.max(6, 60 / (cfg.speed || 5));
+          var ns = (STROKES[ch].strokes || []).length;
+          for (var k = 0; k < ns; k++) {
+            (function (kk) {
+              setTimeout(function () {
+                if (!skipped && myRun === runId) LetterAudio.scratch(0.1);
+              }, kk * per);
+            })(k);
+          }
+        }
         // 兜底：万一 onComplete 不触发，按笔画数估算一个上限时间
         var strokes = (STROKES[ch].strokes || []).length;
         var est = strokes * (300 / Math.max(1, (cfg.speed || 5) * 2)) + 1800;
@@ -180,7 +197,8 @@
     if (myRun !== runId) return;
     hint.classList.remove('show');
 
-    // 3. 逐行写
+    // 3. 花瓣飘落 + 逐行写
+    if (cfg.petals !== false && window.LetterFX) LetterFX.petals(true);
     for (var idx = 0; idx < cfg.lines.length; idx++) {
       if (myRun !== runId) return;
       var item = cfg.lines[idx];
@@ -205,7 +223,11 @@
 
     if (myRun !== runId) return;
 
-    // 4. 收尾
+    // 4. 收尾：盖章 + 撒花 + 日期落款
+    if (cfg.stamp && window.LetterFX) LetterFX.stamp(signBox, cfg.stamp);
+    if (!skipped && cfg.confetti !== false && window.LetterFX) LetterFX.confetti();
+    var now = new Date();
+    footer.textContent = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日 · 写给' + (cfg.to || '你') + ' · 请慢慢读';
     footer.classList.add('show');
     skipBtn.hidden = true;
     endControls.hidden = false;
@@ -214,7 +236,88 @@
     paper2.scrollTop = paper2.scrollHeight;
   }
 
+  /* ============ 封面与音频手势 ============ */
+  function startMusic() {
+    if (cfg.music === false || !window.LetterAudio) return;
+    LetterAudio.unlock();
+    LetterAudio.startBgm();
+    musicBtn.classList.add('playing');
+    musicBtn.classList.remove('off');
+  }
+
+  function openCover() {
+    if (opened) return;
+    opened = true;
+    startMusic();
+    $('cover').classList.add('hide');
+    setTimeout(play, 350);
+  }
+
+  /* 生日数字解锁 */
+  var entered = '';
+  function renderDigits() {
+    var cells = $('lockDigits').children;
+    for (var i = 0; i < 4; i++) {
+      cells[i].textContent = entered[i] || '';
+      cells[i].classList.toggle('filled', !!entered[i]);
+    }
+  }
+  function buildLockpad() {
+    var keys = $('lockKeys');
+    var labels = ['1','2','3','4','5','6','7','8','9','⌫','0','✓'];
+    labels.forEach(function (lb) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = lb;
+      if (lb === '⌫') b.className = 'key-del';
+      b.addEventListener('click', function () {
+        if (!window.LetterAudio) return;
+        LetterAudio.unlock(); // 键盘点击也是合法手势，提前激活音频
+        LetterAudio.scratch(0.06);
+        if (lb === '⌫') { entered = entered.slice(0, -1); renderDigits(); return; }
+        if (lb === '✓') { tryUnlock(); return; }
+        if (entered.length < 4) { entered += lb; renderDigits(); }
+        if (entered.length === 4) tryUnlock();
+      });
+      keys.appendChild(b);
+    });
+  }
+  function tryUnlock() {
+    if (entered.length < 4) return;
+    if (entered === String(cfg.birthday)) {
+      LetterAudio.unlock();
+      if (window.LetterFX) LetterFX.confetti();
+      openCover();
+    } else {
+      var pad = $('lockpad');
+      pad.classList.remove('shake');
+      void pad.offsetWidth; // 重启动画
+      pad.classList.add('shake');
+      entered = '';
+      renderDigits();
+    }
+  }
+
   // 事件
+  $('cover').addEventListener('click', function (e) {
+    // 配置了生日则走解锁流程，点击封面不出信封
+    if (cfg.birthday) return;
+    if (e.target.closest && e.target.closest('.lockpad')) return;
+    openCover();
+  });
+  musicBtn.addEventListener('click', function () {
+    if (!window.LetterAudio) return;
+    LetterAudio.unlock();
+    if (!LetterAudio.isOn()) {
+      LetterAudio.startBgm();
+      musicBtn.classList.add('playing');
+      musicBtn.classList.remove('off');
+    } else {
+      var on = LetterAudio.toggle();
+      musicBtn.classList.toggle('playing', on);
+      musicBtn.classList.toggle('off', !on);
+    }
+  });
   skipBtn.addEventListener('click', function () {
     skipped = true;
     skipBtn.hidden = true;
@@ -223,9 +326,12 @@
   $('replayBtn').addEventListener('click', function () { play(); });
 
   // 启动
+  if (cfg.birthday) {
+    $('coverCard').hidden = true;
+    $('lockpad').hidden = false;
+    buildLockpad();
+  }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', play);
-  } else {
-    play();
+    document.addEventListener('DOMContentLoaded', function () {});
   }
 })();

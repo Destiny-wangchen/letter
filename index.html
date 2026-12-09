@@ -4,12 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
-<title>一封信</title>
+<title>有一封信，写给你</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- 封面：点击拆信（这一下点击同时解锁微信的音频限制） -->
+<div class="cover" id="cover">
+  <div class="cover-glow"></div>
+  <div class="cover-card" id="coverCard">
+    <div class="cover-env">
+      <div class="cover-env-flap"></div>
+      <div class="cover-env-body">给&nbsp;<span id="coverTo">你</span></div>
+      <div class="cover-seal">✦</div>
+    </div>
+    <p class="cover-title" id="coverTitle">有一封信，写给你</p>
+    <p class="cover-tap" id="coverTap">轻 触 拆 信</p>
+  </div>
+  <!-- 生日数字解锁 -->
+  <div class="lockpad" id="lockpad" hidden>
+    <p class="lock-hint">这封信上了锁</p>
+    <p class="lock-sub">输入 TA 的生日（月日四位）拆开它</p>
+    <div class="lock-digits" id="lockDigits"><i></i><i></i><i></i><i></i></div>
+    <div class="lock-keys" id="lockKeys"></div>
+  </div>
+</div>
+
+<!-- 音乐开关 -->
+<button class="music-btn" id="musicBtn" aria-label="音乐开关"><span id="musicIcon">♫</span></button>
+
 <div class="stage">
-  <div class="hint" id="hint">有一封信，正在写给你…</div>
+  <div class="hint" id="hint">正在为你拆信…</div>
 
   <div class="scene" id="scene">
     <!-- 信封 -->
@@ -29,7 +53,7 @@
         <div class="salutation" id="salutation"></div>
         <div class="lines" id="lines"></div>
         <div class="sign" id="sign"></div>
-        <div class="footer" id="footer">写给你 · 请慢慢读</div>
+        <div class="footer" id="footer"></div>
       </div>
     </div>
   </div>
@@ -45,6 +69,8 @@
 <script src="js/hanzi-writer.min.js"></script>
 <script src="strokes-data.js"></script>
 <script src="letter-data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
