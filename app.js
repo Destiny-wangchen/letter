@@ -308,15 +308,10 @@
   musicBtn.addEventListener('click', function () {
     if (!window.LetterAudio) return;
     LetterAudio.unlock();
-    if (!LetterAudio.isOn()) {
-      LetterAudio.startBgm();
-      musicBtn.classList.add('playing');
-      musicBtn.classList.remove('off');
-    } else {
-      var on = LetterAudio.toggle();
-      musicBtn.classList.toggle('playing', on);
-      musicBtn.classList.toggle('off', !on);
-    }
+    // toggle 自己处理「还没开始 / 正在放 / 已静音」三种情况
+    var on = LetterAudio.toggle();
+    musicBtn.classList.toggle('playing', on);
+    musicBtn.classList.toggle('off', !on);
   });
   skipBtn.addEventListener('click', function () {
     skipped = true;

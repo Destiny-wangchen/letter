@@ -1,12 +1,15 @@
-/* 音频引擎：Web Audio 现场合成，无音频文件、离线可用、无版权问题
-   - 八音盒版《生日快乐》循环 BGM
-   - 逐笔写字的沙沙声
+/* 音频引擎
+   - 背景音乐：优先播放 letter-data.js 里 bgm 指定的录音文件；
+     没配则用 Web Audio 现场合成八音盒版《生日快乐》（无音频文件、离线可用）
+   - 写字沙沙声：Web Audio 合成
    注意：微信/iOS 要求首次出声必须在用户手势里，先 unlock() 再播放 */
 (function () {
   'use strict';
 
+  var cfg = window.LETTER || {};
   var ctx = null, bgmGain = null, sfxBus = null;
   var bgmTimer = null, bgmOn = false, muted = false;
+  var audioEl = null, fadeTimer = null;
 
   var BEAT = 0.42; // 每拍秒数
   // [频率, 拍数] —— Happy Birthday 旋律（C 大调）
@@ -18,6 +21,8 @@
   ];
   // 行首低音点缀 [频率, 拍位置]
   var BASS = [[130.81, 0], [196.00, 6], [130.81, 12], [174.61, 19]];
+
+  function useFile() { return !!cfg.bgm; }
 
   function ensureCtx() {
     if (ctx) return ctx;
@@ -79,6 +84,40 @@
     }, totalMs);
   }
 
+  /* 录音文件模式：音量淡入淡出 */
+  function fadeTo(target, ms) {
+    if (!audioEl) return;
+    if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
+    var start = audioEl.volume;
+    var steps = Math.max(1, Math.round(ms / 40));
+    var i = 0;
+    fadeTimer = setInterval(function () {
+      i++;
+      var v = start + (target - start) * (i / steps);
+      if (i >= steps) {
+        v = target;
+        clearInterval(fadeTimer);
+        fadeTimer = null;
+      }
+      audioEl.volume = Math.min(1, Math.max(0, v));
+    }, 40);
+  }
+
+  function startFileBgm() {
+    if (!audioEl) {
+      audioEl = new Audio(cfg.bgm);
+      audioEl.loop = true;
+      audioEl.preload = 'auto';
+      audioEl.volume = 0;
+      audioEl.setAttribute('playsinline', '');
+      audioEl.style.display = 'none';
+      document.body.appendChild(audioEl);
+    }
+    var p = audioEl.play();
+    if (p && p.catch) p.catch(function (e) { console.warn('背景音乐播放失败', e); });
+    fadeTo(0.85, 900);
+  }
+
   window.LetterAudio = {
     /* 在用户手势（click/touchstart）里调用，激活音频上下文 */
     unlock: function () {
@@ -89,9 +128,14 @@
       return true;
     },
     startBgm: function () {
-      if (!ctx || bgmOn) return;
+      if (bgmOn) return;
       bgmOn = true;
       muted = false;
+      if (useFile()) {
+        startFileBgm();
+        return;
+      }
+      if (!ctx) return;
       bgmGain.gain.cancelScheduledValues(ctx.currentTime);
       bgmGain.gain.setValueAtTime(0.0001, ctx.currentTime);
       bgmGain.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 0.9);
@@ -99,9 +143,17 @@
     },
     /* 返回 true=现在有声 */
     toggle: function () {
-      if (!ctx) return false;
       if (!bgmOn) { this.startBgm(); return true; }
       muted = !muted;
+      if (useFile()) {
+        if (!muted && audioEl && audioEl.paused) {
+          var p = audioEl.play();
+          if (p && p.catch) p.catch(function () {});
+        }
+        fadeTo(muted ? 0 : 0.85, muted ? 350 : 420);
+        return !muted;
+      }
+      if (!ctx) return !muted;
       if (muted) {
         bgmGain.gain.cancelScheduledValues(ctx.currentTime);
         bgmGain.gain.setValueAtTime(Math.max(bgmGain.gain.value, 0.0001), ctx.currentTime);

@@ -12,7 +12,9 @@
    to:      收信人称呼，显示在信封和落款
    birthday:'MMDD' 填 TA 生日即启用「生日解锁」，输对才能拆信
    stamp:   落款印章文字（默认"生日快乐"，null 关闭）
-   music:   八音盒背景音乐
+   bgm:     背景音乐文件路径，例 'audio/my-song.mp3'
+            留 null 用内置八音盒《生日快乐》；填了就用你自己的录音
+   music:   背景音乐总开关
    sound:   写字沙沙声
    petals:  写信阶段花瓣飘落
    confetti:写完撒花
@@ -25,6 +27,7 @@ window.LETTER = {
   ink: '#22252b',
   birthday: null,      // 例: '0725' —— 填了生日数字解锁自动启用
   stamp: '生日快乐',
+  bgm: null,           // 例: 'audio/my-song.mp3' —— 你自己的录音
   music: true,
   sound: true,
   petals: true,
