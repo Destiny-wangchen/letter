@@ -15,7 +15,7 @@
    bgm:     背景音乐文件路径，例 'audio/my-song.mp3'
             留 null 用内置八音盒《生日快乐》；填了就用你自己的录音
    music:   背景音乐总开关
-   sound:   写字沙沙声
+   sound:   写字沙沙声（默认关）
    petals:  写信阶段花瓣飘落
    confetti:写完撒花
    ============================================================ */
@@ -29,7 +29,7 @@ window.LETTER = {
   stamp: '生日快乐',
   bgm: null,           // 例: 'audio/my-song.mp3' —— 你自己的录音
   music: true,
-  sound: true,
+  sound: false,
   petals: true,
   confetti: true,
   lines: [
