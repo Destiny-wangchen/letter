@@ -34,7 +34,7 @@ window.LETTER = {
   birthday: null,      // 例: '0725' —— 填了生日数字解锁自动启用
   stamp: '生日快乐',
   bgm: null,           // 例: 'audio/my-song.mp3' —— 你自己的录音
-  openAt: null,        // 例: '2026-12-25 00:00' —— 到点才能拆
+  openAt: '2026-12-13 00:00',        // 例: '2026-12-25 00:00' —— 到点才能拆
   voice: null,         // 例: 'audio/voice.mp3' —— 你读信的录音
   voiceOnce: false,    // true = 只能完整听一次
   music: true,

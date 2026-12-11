@@ -232,7 +232,6 @@
     // 4. 收尾：盖章 + 撒花 + 日期落款 + 录音按钮
     if (cfg.stamp && window.LetterFX) LetterFX.stamp(signBox, cfg.stamp);
     if (!skipped && cfg.confetti !== false && window.LetterFX) LetterFX.confetti();
-    setupVoice();
     var now = new Date();
     footer.textContent = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日 · 写给' + (cfg.to || '你') + ' · 请慢慢读';
     footer.classList.add('show');
@@ -256,6 +255,8 @@
     if (opened) return;
     opened = true;
     startMusic();
+    // 录音正在播时，把背景音乐压低
+    if (voiceAudio && !voiceAudio.paused && window.LetterAudio) LetterAudio.duck(true);
     $('cover').classList.add('hide');
     setTimeout(play, 350);
   }
@@ -392,14 +393,14 @@
       btn.textContent = '❚❚ 正在播放…';
       btn.classList.add('playing');
     } else {
-      btn.textContent = voiceDone ? '▶ 再听一遍' : '▶ 听 TA 读这封信';
+      btn.textContent = voiceDone ? '▶ 再听一遍' : '▶ 点我读给你听';
       btn.classList.remove('playing');
     }
   }
 
   function setupVoice() {
     if (!cfg.voice) return;
-    $('voiceRow').hidden = false;
+    $('voiceBtn').hidden = false;
     refreshVoiceBtn();
   }
 
@@ -443,7 +444,7 @@
     if (timeLocked) return;
     // 配置了生日则走解锁流程，点击封面不出信封
     if (cfg.birthday) return;
-    if (e.target.closest && e.target.closest('.lockpad')) return;
+    if (e.target.closest && (e.target.closest('.lockpad') || e.target.closest('#voiceBtn'))) return;
     openCover();
   });
   musicBtn.addEventListener('click', function () {
@@ -470,7 +471,17 @@
     lockpadBuilt = true;
   }
   if (cfg.voice) {
-    $('voiceBtn').addEventListener('click', playVoice);
+    $('voiceBtn').addEventListener('click', function (e) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      playVoice();
+    });
+    setupVoice();
+  }
+  // 既没有背景音乐也没有录音时，耳机提示没意义
+  if (cfg.music === false && !cfg.voice) {
+    $('coverEarphone').hidden = true;
+    var le = document.querySelector('.lock-earphone');
+    if (le) le.hidden = true;
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {});

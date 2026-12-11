@@ -215,6 +215,17 @@ body {
   display: inline-block; font-size: 14px; letter-spacing: .42em; color: #a08d6d;
   animation: tapPulse 1.7s ease-in-out infinite;
 }
+.cover-voice {
+  display: block; margin: 0 auto 12px;
+  font-size: 15px; padding: 11px 24px;
+}
+.cover-earphone {
+  font-size: 12px; letter-spacing: .14em; color: #a08d6d;
+  margin-bottom: 16px;
+}
+.lock-earphone {
+  margin-top: 18px; font-size: 12px; letter-spacing: .14em; color: #a08d6d;
+}
 @keyframes tapPulse { 0%,100% { opacity: .45; transform: scale(1);} 50% { opacity: 1; transform: scale(1.07);} }
 
 /* 生日数字解锁 */
