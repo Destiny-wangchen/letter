@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
 <title>有一封信，写给你</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <!-- 封面：点击拆信（这一下点击同时解锁微信的音频限制） -->
@@ -26,6 +26,13 @@
     <p class="lock-sub">输入 TA 的生日（月日四位）拆开它</p>
     <div class="lock-digits" id="lockDigits"><i></i><i></i><i></i><i></i></div>
     <div class="lock-keys" id="lockKeys"></div>
+  </div>
+  <!-- 定时解锁 -->
+  <div class="timelock" id="timelock" hidden>
+    <div class="timelock-icon">✉</div>
+    <p class="lock-hint">这封信还没到时间</p>
+    <p class="lock-sub">到了那一刻，它才会为你打开</p>
+    <div class="countdown" id="countdown">--</div>
   </div>
 </div>
 
@@ -53,6 +60,9 @@
         <div class="salutation" id="salutation"></div>
         <div class="lines" id="lines"></div>
         <div class="sign" id="sign"></div>
+        <div class="voice-row" id="voiceRow" hidden>
+          <button class="voice-btn" id="voiceBtn" type="button">▶ 听 TA 读这封信</button>
+        </div>
         <div class="footer" id="footer"></div>
       </div>
     </div>
@@ -66,11 +76,11 @@
   </div>
 </div>
 
-<script src="js/hanzi-writer.min.js?v=4"></script>
-<script src="strokes-data.js?v=4"></script>
-<script src="letter-data.js?v=4"></script>
-<script src="js/audio.js?v=4"></script>
-<script src="js/fx.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="js/hanzi-writer.min.js?v=5"></script>
+<script src="strokes-data.js?v=5"></script>
+<script src="letter-data.js?v=5"></script>
+<script src="js/audio.js?v=5"></script>
+<script src="js/fx.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

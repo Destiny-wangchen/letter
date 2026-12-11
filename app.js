@@ -170,6 +170,12 @@
     var myRun = ++runId;
     skipped = false;
     clearAll();
+    // 重看时停掉正在播的录音
+    if (voiceAudio && !voiceAudio.paused) {
+      voiceAudio.pause();
+      voiceAudio.currentTime = 0;
+      if (window.LetterAudio) LetterAudio.duck(false);
+    }
 
     // 复位信封与信纸
     envelope.classList.remove('opened', 'away');
@@ -223,9 +229,10 @@
 
     if (myRun !== runId) return;
 
-    // 4. 收尾：盖章 + 撒花 + 日期落款
+    // 4. 收尾：盖章 + 撒花 + 日期落款 + 录音按钮
     if (cfg.stamp && window.LetterFX) LetterFX.stamp(signBox, cfg.stamp);
     if (!skipped && cfg.confetti !== false && window.LetterFX) LetterFX.confetti();
+    setupVoice();
     var now = new Date();
     footer.textContent = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日 · 写给' + (cfg.to || '你') + ' · 请慢慢读';
     footer.classList.add('show');
@@ -298,8 +305,142 @@
     }
   }
 
+  /* ============ 定时解锁 ============ */
+  var timeLocked = false;
+  var lockpadBuilt = false;
+
+  function parseOpenAt(str) {
+    if (!str) return null;
+    // 自己解析，避免 iOS 不认 'YYYY-MM-DD HH:mm' 这种格式
+    var m = String(str).match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+    if (!m) return null;
+    var d = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0), 0);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function formatCountdown(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var d = Math.floor(s / 86400); s -= d * 86400;
+    var h = Math.floor(s / 3600); s -= h * 3600;
+    var mi = Math.floor(s / 60); var se = s - mi * 60;
+    var clock = pad2(h) + ':' + pad2(mi) + ':' + pad2(se);
+    return d > 0 ? d + ' 天 ' + clock : clock;
+  }
+
+  function enterUnlockedCover() {
+    if (cfg.birthday) {
+      $('coverCard').hidden = true;
+      $('lockpad').hidden = false;
+      if (!lockpadBuilt) { buildLockpad(); lockpadBuilt = true; }
+    } else {
+      $('coverCard').hidden = false;
+    }
+  }
+
+  function setupTimeLock() {
+    var target = parseOpenAt(cfg.openAt);
+    if (!target || new Date() >= target) return false;
+    timeLocked = true;
+    $('coverCard').hidden = true;
+    $('lockpad').hidden = true;
+    $('timelock').hidden = false;
+    var timer = null;
+    var tick = function () {
+      var diff = target - new Date();
+      if (diff <= 0) {
+        if (timer) clearInterval(timer);
+        timeLocked = false;
+        $('timelock').hidden = true;
+        enterUnlockedCover();
+        return;
+      }
+      $('countdown').textContent = formatCountdown(diff);
+    };
+    tick();
+    timer = setInterval(tick, 1000);
+    return true;
+  }
+
+  /* ============ 读信录音 ============ */
+  var voiceAudio = null;
+  var voiceDone = false;
+
+  function voiceKey() { return cfg.voice ? ('letter-voice-heard:' + cfg.voice) : null; }
+  function readVoiceHeard() {
+    try { return !!localStorage.getItem(voiceKey()); } catch (e) { return false; }
+  }
+  function markVoiceHeard() {
+    try { localStorage.setItem(voiceKey(), '1'); } catch (e) {}
+  }
+
+  function refreshVoiceBtn() {
+    if (!cfg.voice) return;
+    var btn = $('voiceBtn');
+    if (!btn) return;
+    if (cfg.voiceOnce && (voiceDone || readVoiceHeard())) {
+      btn.textContent = '✓ 这封录音已经听过';
+      btn.disabled = true;
+      btn.classList.remove('playing');
+      btn.classList.add('done');
+      return;
+    }
+    btn.disabled = false;
+    btn.classList.remove('done');
+    if (voiceAudio && !voiceAudio.paused) {
+      btn.textContent = '❚❚ 正在播放…';
+      btn.classList.add('playing');
+    } else {
+      btn.textContent = voiceDone ? '▶ 再听一遍' : '▶ 听 TA 读这封信';
+      btn.classList.remove('playing');
+    }
+  }
+
+  function setupVoice() {
+    if (!cfg.voice) return;
+    $('voiceRow').hidden = false;
+    refreshVoiceBtn();
+  }
+
+  function playVoice() {
+    var btn = $('voiceBtn');
+    if (!voiceAudio) {
+      voiceAudio = new Audio(cfg.voice);
+      voiceAudio.preload = 'auto';
+      voiceAudio.loop = false;          // 只读一遍，不循环
+      voiceAudio.setAttribute('playsinline', '');
+      voiceAudio.style.display = 'none';
+      document.body.appendChild(voiceAudio);
+      voiceAudio.addEventListener('ended', function () {
+        voiceDone = true;
+        markVoiceHeard();
+        if (window.LetterAudio) LetterAudio.duck(false);
+        refreshVoiceBtn();
+      });
+      voiceAudio.addEventListener('error', function () {
+        btn.textContent = '录音加载失败';
+        btn.classList.remove('playing');
+      });
+    }
+    // 播放中再点 = 停止
+    if (!voiceAudio.paused) {
+      voiceAudio.pause();
+      voiceAudio.currentTime = 0;
+      if (window.LetterAudio) LetterAudio.duck(false);
+      refreshVoiceBtn();
+      return;
+    }
+    if (window.LetterAudio) LetterAudio.duck(true); // 压低背景音乐
+    var p = voiceAudio.play();
+    if (p && p.catch) p.catch(function () {});
+    btn.textContent = '❚❚ 正在播放…';
+    btn.classList.add('playing');
+  }
+
   // 事件
   $('cover').addEventListener('click', function (e) {
+    if (timeLocked) return;
     // 配置了生日则走解锁流程，点击封面不出信封
     if (cfg.birthday) return;
     if (e.target.closest && e.target.closest('.lockpad')) return;
@@ -321,10 +462,15 @@
   $('replayBtn').addEventListener('click', function () { play(); });
 
   // 启动
-  if (cfg.birthday) {
+  var lockedByTime = setupTimeLock();
+  if (!lockedByTime && cfg.birthday) {
     $('coverCard').hidden = true;
     $('lockpad').hidden = false;
     buildLockpad();
+    lockpadBuilt = true;
+  }
+  if (cfg.voice) {
+    $('voiceBtn').addEventListener('click', playVoice);
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {});

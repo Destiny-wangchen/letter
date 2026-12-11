@@ -168,6 +168,18 @@
       return !muted;
     },
     isOn: function () { return bgmOn && !muted; },
+    /* 播放读信录音时压低背景音乐 */
+    duck: function (on) {
+      if (!bgmOn || muted) return;
+      if (useFile()) {
+        if (audioEl) fadeTo(on ? 0.18 : 0.85, 400);
+        return;
+      }
+      if (!ctx) return;
+      bgmGain.gain.cancelScheduledValues(ctx.currentTime);
+      bgmGain.gain.setValueAtTime(Math.max(bgmGain.gain.value, 0.0001), ctx.currentTime);
+      bgmGain.gain.exponentialRampToValueAtTime(on ? 0.18 : 1, ctx.currentTime + 0.4);
+    },
     /* 写字沙沙声：短噪声 + 带通滤波，模拟纸面运笔 */
     scratch: function (vol) {
       if (!ctx || muted) return;

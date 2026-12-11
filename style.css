@@ -241,6 +241,37 @@ body {
 .lock-keys button:active { transform: scale(.9); background: #f3e6c9; }
 .lock-keys button.key-del { font-size: 15px; }
 
+/* 定时解锁 */
+.timelock { text-align: center; animation: riseIn .6s ease both; }
+.timelock-icon {
+  font-size: 40px; color: #a08d6d; margin-bottom: 16px;
+  animation: floaty 3.6s ease-in-out infinite;
+}
+.countdown {
+  margin-top: 6px; font-family: Georgia, "Times New Roman", serif;
+  font-size: 30px; letter-spacing: .08em; color: #6b5b42;
+  font-variant-numeric: tabular-nums;
+}
+.countdown small { font-size: 14px; color: #a08d6d; letter-spacing: .1em; margin-left: 2px; }
+
+/* 读信录音 */
+.voice-row { margin-top: 16px; text-align: center; }
+.voice-btn {
+  appearance: none; cursor: pointer;
+  padding: 10px 22px; border-radius: 999px;
+  border: 1px solid rgba(160,90,70,.35);
+  background: rgba(255,250,242,.9); color: #9c4a3c;
+  font-size: 14px; letter-spacing: .08em;
+  box-shadow: 0 4px 12px rgba(120,70,50,.12);
+  transition: transform .15s ease, opacity .3s ease;
+}
+.voice-btn:active { transform: scale(.96); }
+.voice-btn.playing { background: rgba(245,228,214,.95); }
+.voice-btn.done, .voice-btn:disabled {
+  color: #b3a68f; border-color: rgba(150,140,120,.25);
+  background: rgba(248,244,236,.7); cursor: default;
+}
+
 /* ============ 音乐开关 ============ */
 .music-btn {
   position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 16px; z-index: 110;

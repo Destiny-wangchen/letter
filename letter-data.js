@@ -18,6 +18,12 @@
    sound:   写字沙沙声（默认关）
    petals:  写信阶段花瓣飘落
    confetti:写完撒花
+
+   openAt:  定时解锁，例 '2026-12-25 00:00'
+            到点之前只能看到倒计时，拆不开；null 不限制
+            （注意：读的是手机本地时间，改时间可绕过）
+   voice:   读信录音路径，例 'audio/voice.mp3'，null 关闭
+   voiceOnce: true = 这封录音只能完整听一次（听完后锁定）
    ============================================================ */
 window.LETTER = {
   to: '你',
@@ -28,6 +34,9 @@ window.LETTER = {
   birthday: null,      // 例: '0725' —— 填了生日数字解锁自动启用
   stamp: '生日快乐',
   bgm: null,           // 例: 'audio/my-song.mp3' —— 你自己的录音
+  openAt: null,        // 例: '2026-12-25 00:00' —— 到点才能拆
+  voice: null,         // 例: 'audio/voice.mp3' —— 你读信的录音
+  voiceOnce: false,    // true = 只能完整听一次
   music: true,
   sound: false,
   petals: true,
