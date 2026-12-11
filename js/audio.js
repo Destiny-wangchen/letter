@@ -9,7 +9,7 @@
   var cfg = window.LETTER || {};
   var ctx = null, bgmGain = null, sfxBus = null;
   var bgmTimer = null, bgmOn = false, muted = false;
-  var audioEl = null, fadeTimer = null;
+  var audioEl = null, fadeTimer = null, pauseTimer = null;
 
   var BEAT = 0.42; // 每拍秒数
   // [频率, 拍数] —— Happy Birthday 旋律（C 大调）
@@ -118,6 +118,22 @@
     fadeTo(0.85, 900);
   }
 
+  /* 真静音：停止调度 + 音量归零；恢复时重新开始 */
+  function stopSynthBgm() {
+    if (bgmTimer) { clearTimeout(bgmTimer); bgmTimer = null; }
+    if (!ctx) return;
+    bgmGain.gain.cancelScheduledValues(ctx.currentTime);
+    bgmGain.gain.setValueAtTime(0, ctx.currentTime);
+  }
+
+  function resumeSynthBgm() {
+    if (!ctx) return;
+    bgmGain.gain.cancelScheduledValues(ctx.currentTime);
+    bgmGain.gain.setValueAtTime(0, ctx.currentTime);
+    bgmGain.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.4);
+    scheduleMelody();
+  }
+
   window.LetterAudio = {
     /* 在用户手势（click/touchstart）里调用，激活音频上下文 */
     unlock: function () {
@@ -137,8 +153,8 @@
       }
       if (!ctx) return;
       bgmGain.gain.cancelScheduledValues(ctx.currentTime);
-      bgmGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-      bgmGain.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 0.9);
+      bgmGain.gain.setValueAtTime(0, ctx.currentTime);
+      bgmGain.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.9);
       scheduleMelody();
     },
     /* 返回 true=现在有声 */
@@ -146,25 +162,25 @@
       if (!bgmOn) { this.startBgm(); return true; }
       muted = !muted;
       if (useFile()) {
-        if (!muted && audioEl && audioEl.paused) {
-          var p = audioEl.play();
-          if (p && p.catch) p.catch(function () {});
+        if (muted) {
+          // 先淡出再暂停，避免「咔」一声；期间又点开则取消暂停
+          fadeTo(0, 220);
+          if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
+          pauseTimer = setTimeout(function () {
+            pauseTimer = null;
+            if (muted && audioEl) audioEl.pause();
+          }, 240);
+        } else {
+          if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
+          if (audioEl) {
+            var p = audioEl.play();
+            if (p && p.catch) p.catch(function () {});
+            fadeTo(0.85, 420);
+          }
         }
-        fadeTo(muted ? 0 : 0.85, muted ? 350 : 420);
         return !muted;
       }
-      if (!ctx) return !muted;
-      if (muted) {
-        bgmGain.gain.cancelScheduledValues(ctx.currentTime);
-        bgmGain.gain.setValueAtTime(Math.max(bgmGain.gain.value, 0.0001), ctx.currentTime);
-        bgmGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
-        sfxBus.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.2);
-      } else {
-        bgmGain.gain.cancelScheduledValues(ctx.currentTime);
-        bgmGain.gain.setValueAtTime(Math.max(bgmGain.gain.value, 0.0001), ctx.currentTime);
-        bgmGain.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 0.4);
-        sfxBus.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 0.2);
-      }
+      if (muted) stopSynthBgm(); else resumeSynthBgm();
       return !muted;
     },
     isOn: function () { return bgmOn && !muted; },
@@ -182,7 +198,7 @@
     },
     /* 写字沙沙声：短噪声 + 带通滤波，模拟纸面运笔 */
     scratch: function (vol) {
-      if (!ctx || muted) return;
+      if (!ctx) return;
       var dur = 0.085;
       var len = Math.floor(ctx.sampleRate * dur);
       var buf = ctx.createBuffer(1, len, ctx.sampleRate);
