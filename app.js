@@ -28,6 +28,18 @@
     return new Promise(function (r) { setTimeout(r, ms); });
   }
 
+  /* 写完一个字就滚到底：按帧节流，长信才不会每字都强制重排 */
+  var scrollPending = false;
+  function scrollToEnd() {
+    if (scrollPending) return;
+    scrollPending = true;
+    requestAnimationFrame(function () {
+      scrollPending = false;
+      var paper = $('paper');
+      paper.scrollTop = paper.scrollHeight;
+    });
+  }
+
   function isHan(ch) { return /[\u3400-\u9fff]/.test(ch); }
 
   /* 写一个汉字到已入 DOM 的 box：本地笔画数据逐笔动画 */
@@ -151,8 +163,7 @@
         }
         return isHan(ch) ? writeHanInto(node, ch, myRun) : writeDotInto(node, myRun);
       }).then(function () {
-        var paper = $('paper');
-        paper.scrollTop = paper.scrollHeight;
+        scrollToEnd();
         if (!skipped && myRun === runId) return wait(cfg.charGap || 120);
       });
     });
@@ -176,6 +187,7 @@
       voiceAudio.currentTime = 0;
       if (window.LetterAudio) LetterAudio.duck(false);
     }
+    voiceWall = 0;
 
     // 复位信封与信纸
     envelope.classList.remove('opened', 'away');
@@ -203,11 +215,17 @@
     if (myRun !== runId) return;
     hint.classList.remove('show');
 
-    // 3. 花瓣飘落 + 逐行写
+    // 3. 花瓣飘落 + 录音与文字同步起头 + 逐行写
     if (cfg.petals !== false && window.LetterFX) LetterFX.petals(true);
+    await syncVoice(myRun);
+    if (myRun !== runId) return;
     for (var idx = 0; idx < cfg.lines.length; idx++) {
       if (myRun !== runId) return;
       var item = cfg.lines[idx];
+      if (item.at && !skipped) {
+        await waitUntil(item.at, myRun);
+        if (myRun !== runId) return;
+      }
       if (item.type === 'blank') {
         var blank = document.createElement('span');
         blank.className = 'line blank';
@@ -254,9 +272,8 @@
   function openCover() {
     if (opened) return;
     opened = true;
+    primeVoice();          // 手势里先拿到录音的播放许可
     startMusic();
-    // 录音正在播时，把背景音乐压低
-    if (voiceAudio && !voiceAudio.paused && window.LetterAudio) LetterAudio.duck(true);
     $('cover').classList.add('hide');
     setTimeout(play, 350);
   }
@@ -367,6 +384,7 @@
   /* ============ 读信录音 ============ */
   var voiceAudio = null;
   var voiceDone = false;
+  var voiceWall = 0;              // 录音真正出声的时刻（毫秒）
 
   function voiceKey() { return cfg.voice ? ('letter-voice-heard:' + cfg.voice) : null; }
   function readVoiceHeard() {
@@ -374,6 +392,28 @@
   }
   function markVoiceHeard() {
     try { localStorage.setItem(voiceKey(), '1'); } catch (e) {}
+  }
+
+  function ensureVoiceAudio() {
+    if (!cfg.voice) return null;
+    if (voiceAudio) return voiceAudio;
+    voiceAudio = new Audio(cfg.voice);
+    voiceAudio.preload = 'auto';
+    voiceAudio.loop = false;            // 只读一遍，不循环
+    voiceAudio.setAttribute('playsinline', '');
+    voiceAudio.style.display = 'none';
+    document.body.appendChild(voiceAudio);
+    voiceAudio.addEventListener('ended', function () {
+      voiceDone = true;
+      markVoiceHeard();
+      if (window.LetterAudio) LetterAudio.duck(false);
+      refreshVoiceBtn();
+    });
+    voiceAudio.addEventListener('error', function () {
+      var b = $('voiceBtn');
+      if (b) { b.textContent = '录音加载失败'; b.classList.remove('playing'); }
+    });
+    return voiceAudio;
   }
 
   function refreshVoiceBtn() {
@@ -398,45 +438,113 @@
     }
   }
 
+  /* 在拆信那一下的手势里"空播"一次，拿到微信/iOS 的播放许可（不出声） */
+  function primeVoice() {
+    var a = ensureVoiceAudio();
+    if (!a) return;
+    try {
+      a.volume = 0;
+      var p = a.play();
+      if (p && p.catch) p.catch(function () {});
+      a.pause();
+      a.currentTime = 0;
+      a.volume = 1;
+    } catch (e) {}
+  }
+
+  /* 真正开始播录音；resolve 为是否成功出声 */
+  function startVoice() {
+    var a = ensureVoiceAudio();
+    if (!a) return Promise.resolve(false);
+    try { a.currentTime = Math.max(0, +(cfg.voiceAt || 0)); } catch (e) {}
+    a.volume = 1;
+    var p;
+    try { p = a.play(); } catch (e) { return Promise.resolve(false); }
+    if (!p || !p.then) {
+      voiceWall = Date.now();
+      if (window.LetterAudio) LetterAudio.duck(true);
+      return Promise.resolve(true);
+    }
+    return p.then(function () {
+      voiceWall = Date.now();
+      if (window.LetterAudio) LetterAudio.duck(true);
+      return true;
+    }).catch(function () { return false; });
+  }
+
+  /* 万一自动播放被拦：给一个按钮，点一下 = 录音和文字同时开始 */
+  function waitVoiceTap() {
+    return new Promise(function (resolve) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'voice-tap';
+      b.textContent = '▶ 轻触开始（录音与文字同步）';
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (b.parentNode) b.parentNode.removeChild(b);
+        startVoice().then(function () { resolve(); });
+      });
+      document.body.appendChild(b);
+    });
+  }
+
+  /* 让「录音开始出声」和「第一个字开始写」落在同一刻 */
+  async function syncVoice(myRun) {
+    if (!cfg.voice || skipped) return;
+    var lead = +(cfg.voiceLead || 0);
+    if (lead < 0) {                      // 文字先写，录音晚一点响
+      setTimeout(function () { if (myRun === runId) startVoice(); }, -lead);
+      return;
+    }
+    var ok = await startVoice();
+    if (!ok && myRun === runId) await waitVoiceTap();
+    if (lead > 0 && myRun === runId) await wait(lead);   // 录音先响，文字晚一点
+  }
+
+  /* 录音进度（秒）；没有录音时退回墙上时钟 */
+  function voiceClock() {
+    if (voiceAudio && voiceAudio.currentTime > 0) return voiceAudio.currentTime;
+    return voiceWall ? (Date.now() - voiceWall) / 1000 : 0;
+  }
+
+  /* 某一行配了 at（第几秒）时，等到那一刻再写 */
+  async function waitUntil(sec, myRun) {
+    var t = +sec;
+    if (!t || !cfg.voice) return;
+    while (myRun === runId) {
+      if (voiceClock() >= t - 0.05) return;
+      if (voiceAudio && voiceAudio.ended) return;   // 录音已经放完就不再等
+      await wait(120);
+    }
+  }
+
   function setupVoice() {
     if (!cfg.voice) return;
-    $('voiceBtn').hidden = false;
+    var btn = $('voiceBtn');
+    if (cfg.voiceAuto !== false) {        // 自动播：封面不再放按钮
+      if (btn) btn.hidden = true;
+      return;
+    }
+    if (btn) btn.hidden = false;
     refreshVoiceBtn();
   }
 
+  /* 手动模式：封面按钮播放 / 停止 */
   function playVoice() {
+    var a = ensureVoiceAudio();
+    if (!a) return;
     var btn = $('voiceBtn');
-    if (!voiceAudio) {
-      voiceAudio = new Audio(cfg.voice);
-      voiceAudio.preload = 'auto';
-      voiceAudio.loop = false;          // 只读一遍，不循环
-      voiceAudio.setAttribute('playsinline', '');
-      voiceAudio.style.display = 'none';
-      document.body.appendChild(voiceAudio);
-      voiceAudio.addEventListener('ended', function () {
-        voiceDone = true;
-        markVoiceHeard();
-        if (window.LetterAudio) LetterAudio.duck(false);
-        refreshVoiceBtn();
-      });
-      voiceAudio.addEventListener('error', function () {
-        btn.textContent = '录音加载失败';
-        btn.classList.remove('playing');
-      });
-    }
-    // 播放中再点 = 停止
-    if (!voiceAudio.paused) {
-      voiceAudio.pause();
-      voiceAudio.currentTime = 0;
+    if (!a.paused) {                      // 播放中再点 = 停止
+      a.pause();
+      a.currentTime = 0;
       if (window.LetterAudio) LetterAudio.duck(false);
       refreshVoiceBtn();
       return;
     }
     if (window.LetterAudio) LetterAudio.duck(true); // 压低背景音乐
-    var p = voiceAudio.play();
+    var p = a.play();
     if (p && p.catch) p.catch(function () {});
-    btn.textContent = '❚❚ 正在播放…';
-    btn.classList.add('playing');
+    if (btn) { btn.textContent = '❚❚ 正在播放…'; btn.classList.add('playing'); }
   }
 
   // 事件

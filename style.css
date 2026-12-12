@@ -219,6 +219,7 @@ body {
   display: block; margin: 0 auto 12px;
   font-size: 15px; padding: 11px 24px;
 }
+.cover-voice[hidden] { display: none; }
 .cover-earphone {
   font-size: 12px; letter-spacing: .14em; color: #a08d6d;
   margin-bottom: 16px;
@@ -298,6 +299,17 @@ body {
 .music-btn.off { color: #b9ac93; }
 .music-btn.off #musicIcon { animation: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============ 录音自动播放被拦时的兜底按钮 ============ */
+.voice-tap {
+  position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom));
+  transform: translateX(-50%); z-index: 120;
+  padding: 13px 24px; border: none; border-radius: 999px;
+  background: rgba(255,252,244,.96); color: #8a6f47;
+  font-family: inherit; font-size: 15px; letter-spacing: .06em;
+  box-shadow: 0 6px 18px rgba(90,66,32,.28); cursor: pointer;
+}
+.voice-tap:active { transform: translateX(-50%) scale(.96); }
 
 /* ============ 花瓣飘落 ============ */
 #petals { position: fixed; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; }
