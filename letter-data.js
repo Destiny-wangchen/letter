@@ -46,7 +46,7 @@ window.LETTER = {
   birthday: null,
   stamp: '生日快乐',
   bgm: null,
-  openAt: '2026-12-11 00:00',   // 先设为已经过去的时间，方便检查
+  openAt: '2026-12-03 00:00',   // 先设为已经过去的时间，方便检查
   // 录音走 jsDelivr（GitHub Pages 在国内太慢，会一顿一顿）；加载失败自动退回同目录文件
   voice: 'https://cdn.jsdelivr.net/gh/Destiny-wangchen/letter@main/audio/voice-final-64.mp3',
   voiceFallback: 'audio/voice-final-64.mp3',
