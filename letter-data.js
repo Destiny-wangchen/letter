@@ -31,6 +31,7 @@
    voiceLead: 微调(毫秒)。正数 = 录音先响、文字晚一点出现；
               负数 = 文字先写、录音晚一点响。默认 0
    voiceOnce: true = 这封录音只能完整听一次（手动模式才用得上）
+   voiceFallback: 录音加载失败时改用的备用地址（一般填同目录那份）
 
    at:      写在某一行的对象里，如 { type:'zh', text:'…', at: 95 }
             表示录音播到第 95 秒时才开始写这一行。
@@ -46,7 +47,9 @@ window.LETTER = {
   stamp: '生日快乐',
   bgm: null,
   openAt: '2026-12-11 00:00',   // 先设为已经过去的时间，方便检查
-  voice: 'audio/voice-final-64.mp3',   // 64kbps 单声道压缩版（原文件太大，弱网会卡）
+  // 录音走 jsDelivr（GitHub Pages 在国内太慢，会一顿一顿）；加载失败自动退回同目录文件
+  voice: 'https://cdn.jsdelivr.net/gh/Destiny-wangchen/letter@main/audio/voice-final-64.mp3',
+  voiceFallback: 'audio/voice-final-64.mp3',
   voiceAuto: true,
   voiceAt: 0,
   voiceLead: 0,

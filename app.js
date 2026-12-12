@@ -385,6 +385,7 @@
   var voiceAudio = null;
   var voiceDone = false;
   var voiceWall = 0;              // 录音真正出声的时刻（毫秒）
+  var voiceTriedFallback = false;
 
   function voiceKey() { return cfg.voice ? ('letter-voice-heard:' + cfg.voice) : null; }
   function readVoiceHeard() {
@@ -410,6 +411,13 @@
       refreshVoiceBtn();
     });
     voiceAudio.addEventListener('error', function () {
+      // 加速地址挂了就退回同目录那份
+      if (!voiceTriedFallback && cfg.voiceFallback) {
+        voiceTriedFallback = true;
+        voiceAudio.src = cfg.voiceFallback;
+        voiceAudio.load();
+        return;
+      }
       var b = $('voiceBtn');
       if (b) { b.textContent = '录音加载失败'; b.classList.remove('playing'); }
     });
