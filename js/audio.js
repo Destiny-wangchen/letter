@@ -12,6 +12,8 @@
   var audioEl = null, fadeTimer = null, pauseTimer = null;
 
   var BEAT = 0.42; // 每拍秒数
+  var BGM_LEVEL = 0.25;              // 背景音乐整体音量：1 = 100%，0.25 = 四分之一
+  var DUCK_LEVEL = BGM_LEVEL * 0.18; // 录音播放时再压低到 18%
   // [频率, 拍数] —— Happy Birthday 旋律（C 大调）
   var MELODY = [
     [392.00, 0.75], [392.00, 0.25], [440.00, 1], [392.00, 1], [523.25, 1], [493.88, 2],
@@ -115,7 +117,7 @@
     }
     var p = audioEl.play();
     if (p && p.catch) p.catch(function (e) { console.warn('背景音乐播放失败', e); });
-    fadeTo(0.85, 900);
+    fadeTo(BGM_LEVEL, 900);
   }
 
   /* 真静音：停止调度 + 音量归零；恢复时重新开始 */
@@ -130,7 +132,7 @@
     if (!ctx) return;
     bgmGain.gain.cancelScheduledValues(ctx.currentTime);
     bgmGain.gain.setValueAtTime(0, ctx.currentTime);
-    bgmGain.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.4);
+    bgmGain.gain.linearRampToValueAtTime(BGM_LEVEL, ctx.currentTime + 0.4);
     scheduleMelody();
   }
 
@@ -154,7 +156,7 @@
       if (!ctx) return;
       bgmGain.gain.cancelScheduledValues(ctx.currentTime);
       bgmGain.gain.setValueAtTime(0, ctx.currentTime);
-      bgmGain.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.9);
+      bgmGain.gain.linearRampToValueAtTime(BGM_LEVEL, ctx.currentTime + 0.9);
       scheduleMelody();
     },
     /* 返回 true=现在有声 */
@@ -175,7 +177,7 @@
           if (audioEl) {
             var p = audioEl.play();
             if (p && p.catch) p.catch(function () {});
-            fadeTo(0.85, 420);
+            fadeTo(BGM_LEVEL, 420);
           }
         }
         return !muted;
@@ -188,13 +190,13 @@
     duck: function (on) {
       if (!bgmOn || muted) return;
       if (useFile()) {
-        if (audioEl) fadeTo(on ? 0.18 : 0.85, 400);
+        if (audioEl) fadeTo(on ? DUCK_LEVEL : BGM_LEVEL, 400);
         return;
       }
       if (!ctx) return;
       bgmGain.gain.cancelScheduledValues(ctx.currentTime);
       bgmGain.gain.setValueAtTime(Math.max(bgmGain.gain.value, 0.0001), ctx.currentTime);
-      bgmGain.gain.exponentialRampToValueAtTime(on ? 0.18 : 1, ctx.currentTime + 0.4);
+      bgmGain.gain.exponentialRampToValueAtTime(on ? DUCK_LEVEL : BGM_LEVEL, ctx.currentTime + 0.4);
     },
     /* 写字沙沙声：短噪声 + 带通滤波，模拟纸面运笔 */
     scratch: function (vol) {

@@ -1,5 +1,5 @@
 /* git push 走不通时（github.com 被卡但 api.github.com 可达），用 GitHub Trees API 提交
-   用法：node tools/push-api.js "commit message" file1 file2 ...
+   用法：node tools/push-api.js "commit message" file1 file2 ... [--rm 要删的文件 ...]
    文本文件按 utf-8 上传；音频/图片等二进制按 base64 上传 */
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -7,8 +7,11 @@ const path = require('path');
 
 const REPO = 'Destiny-wangchen/letter';
 const message = process.argv[2] || 'update';
-const files = process.argv.slice(3);
-if (!files.length) { console.error('no files given'); process.exit(1); }
+const rest = process.argv.slice(3);
+const rmAt = rest.indexOf('--rm');
+const files = rmAt < 0 ? rest : rest.slice(0, rmAt);
+const removed = rmAt < 0 ? [] : rest.slice(rmAt + 1);
+if (!files.length && !removed.length) { console.error('no files given'); process.exit(1); }
 
 const BINARY_EXT = new Set(['.mp3', '.wav', '.m4a', '.ogg', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.woff', '.woff2', '.ttf', '.pdf', '.zip']);
 
@@ -45,8 +48,10 @@ const tree = files.map(f => {
 
 // 3. 建 tree（基于当前 tree）
 const newTree = JSON.parse(gh([`repos/${REPO}/git/trees`, '-X', 'POST'], {
-  base_tree: parentCommit, tree
+  base_tree: parentCommit,
+  tree: tree.concat(removed.map(f => ({ path: f.replace(/\\/g, '/'), mode: '100644', type: 'blob', sha: null })))
 }));
+removed.forEach(f => console.log('remove', f));
 
 // 4. 建 commit
 const commit = JSON.parse(gh([`repos/${REPO}/git/commits`, '-X', 'POST'], {

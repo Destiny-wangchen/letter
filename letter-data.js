@@ -46,7 +46,7 @@ window.LETTER = {
   stamp: '生日快乐',
   bgm: null,
   openAt: '2026-12-11 00:00',   // 先设为已经过去的时间，方便检查
-  voice: 'audio/voice-1212.mp3',
+  voice: 'audio/voice-final.mp3',
   voiceAuto: true,
   voiceAt: 0,
   voiceLead: 0,
