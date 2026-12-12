@@ -579,6 +579,7 @@
     lockpadBuilt = true;
   }
   if (cfg.voice) {
+    ensureVoiceAudio();   // 一进页面就开始下载录音，拆信时不用干等
     $('voiceBtn').addEventListener('click', function (e) {
       if (e && e.stopPropagation) e.stopPropagation();
       playVoice();
