@@ -386,6 +386,44 @@
   var voiceDone = false;
   var voiceWall = 0;              // 录音真正出声的时刻（毫秒）
   var voiceTriedFallback = false;
+  var voiceBlobUrl = null;        // 整段录音下载完后的本地地址
+  var voiceBlobPromise = null;
+  var voiceFetchPct = 0;
+  var hintText = hint.textContent;
+
+  /* 把整段录音一次性下到内存，播放时就不会中途断流 */
+  function fetchVoiceBlob() {
+    if (voiceBlobPromise) return voiceBlobPromise;
+    if (!cfg.voice || !window.fetch || !window.Blob || !window.URL || !URL.createObjectURL) {
+      voiceBlobPromise = Promise.resolve(null);
+      return voiceBlobPromise;
+    }
+    voiceBlobPromise = fetch(cfg.voice, { cache: 'force-cache' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        var total = +(r.headers.get('content-length') || 0);
+        if (!r.body || !r.body.getReader) return r.blob();
+        var reader = r.body.getReader();
+        var chunks = [], got = 0;
+        var pump = function () {
+          return reader.read().then(function (res) {
+            if (res.done) return new Blob(chunks, { type: 'audio/mpeg' });
+            chunks.push(res.value);
+            got += res.value.length;
+            if (total) voiceFetchPct = Math.min(99, Math.round(got / total * 100));
+            return pump();
+          });
+        };
+        return pump();
+      })
+      .then(function (b) {
+        voiceBlobUrl = URL.createObjectURL(b);
+        voiceFetchPct = 100;
+        return voiceBlobUrl;
+      })
+      .catch(function () { return null; });
+    return voiceBlobPromise;
+  }
 
   function voiceKey() { return cfg.voice ? ('letter-voice-heard:' + cfg.voice) : null; }
   function readVoiceHeard() {
@@ -398,9 +436,10 @@
   function ensureVoiceAudio() {
     if (!cfg.voice) return null;
     if (voiceAudio) return voiceAudio;
-    voiceAudio = new Audio(cfg.voice);
+    voiceAudio = new Audio();
     voiceAudio.preload = 'auto';
     voiceAudio.loop = false;            // 只读一遍，不循环
+    voiceAudio.src = voiceBlobUrl || cfg.voice;
     voiceAudio.setAttribute('playsinline', '');
     voiceAudio.style.display = 'none';
     document.body.appendChild(voiceAudio);
@@ -496,6 +535,26 @@
     });
   }
 
+  /* 等整段录音下完（页面一打开就开始下），然后换成 blob 播放，绝不分段 */
+  async function ensureVoiceBlob() {
+    if (voiceBlobUrl) return voiceBlobUrl;
+    var a = ensureVoiceAudio();
+    hint.textContent = '正在准备录音…';
+    hint.classList.add('show');
+    var t = setInterval(function () {
+      hint.textContent = '正在准备录音…' + (voiceFetchPct ? ' ' + voiceFetchPct + '%' : '');
+    }, 300);
+    await fetchVoiceBlob();
+    clearInterval(t);
+    hint.classList.remove('show');
+    hint.textContent = hintText;
+    if (voiceBlobUrl && a && a.getAttribute('src') !== voiceBlobUrl) {
+      a.src = voiceBlobUrl;
+      a.load();
+    }
+    return voiceBlobUrl;
+  }
+
   /* 让「录音开始出声」和「第一个字开始写」落在同一刻 */
   async function syncVoice(myRun) {
     if (!cfg.voice || skipped) return;
@@ -504,6 +563,8 @@
       setTimeout(function () { if (myRun === runId) startVoice(); }, -lead);
       return;
     }
+    await ensureVoiceBlob();
+    if (myRun !== runId) return;
     var ok = await startVoice();
     if (!ok && myRun === runId) await waitVoiceTap();
     if (lead > 0 && myRun === runId) await wait(lead);   // 录音先响，文字晚一点
@@ -587,7 +648,7 @@
     lockpadBuilt = true;
   }
   if (cfg.voice) {
-    ensureVoiceAudio();   // 一进页面就开始下载录音，拆信时不用干等
+    fetchVoiceBlob();     // 一进页面就把整段录音下下来，拆信时直接整段播
     $('voiceBtn').addEventListener('click', function (e) {
       if (e && e.stopPropagation) e.stopPropagation();
       playVoice();
